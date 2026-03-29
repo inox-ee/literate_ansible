@@ -1,6 +1,7 @@
 services:
   control-node:
     build: ./control-node
+    container_name: control-node
     volumes:
       - .:/app
     ports:
@@ -11,6 +12,7 @@ services:
   
   target-node:
     build: ./target-node
+    container_name: target-node
     volumes:
       - .:/app
     networks:

@@ -22,8 +22,23 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
+def _(mo, ssh_user, host, port):
+    mo.md(f"""
+    ## 📖 適用されるシナリオ
+
+    1. SSH で `{ssh_user.value}@{host.value}` に接続します。
+    2. パッケージマネージャを更新します。
+    3. ポート `{port.value}` で待機するNginx設定を生成します。
+    4. サービスを再起動して設定を反映します。
+    """)
+    return
+
+
+@app.cell(hide_code=True)
 def _(mo):
-    host = mo.ui.text(value="localhost", label="対象ホスト")
+    host = mo.ui.text(value="target-node", label="対象ホスト")
+    ssh_user = mo.ui.text(value="ansible", label="SSHユーザー")
+    ssh_pass = mo.ui.text(value="ansible", kind="password", label="SSHパスワード")
     port = mo.ui.number(start=80, stop=8080, value=80, label="ポート")
     sudo_pass = mo.ui.text(kind="password", label="Sudoパスワード")
     run_btn = mo.ui.run_button(label="デプロイ開始")
@@ -32,35 +47,41 @@ def _(mo):
         [
             mo.md("### 構成設定"),
             host,
+            ssh_user,
+            ssh_pass,
             port,
             sudo_pass,
             run_btn,
         ]
     )
-    return host, port, run_btn, sudo_pass
+    return host, port, run_btn, ssh_pass, ssh_user, sudo_pass
 
 
 @app.cell(hide_code=True)
-def _(mo, host, port):
-    mo.md(f"""
-    ## 📖 適用されるシナリオ
-
-    1. `{host.value}` に対してパッケージマネージャを更新します。
-    2. ポート `{port.value}` で待機するNginx設定を生成します。
-    3. サービスを再起動して設定を反映します。
-    """)
-    return
-
-
-@app.cell(hide_code=True)
-def _(get_nginx_tasks, host, mo, port, run_ansible_play, run_btn, sudo_pass):
+def _(
+    get_nginx_tasks,
+    host,
+    mo,
+    port,
+    run_ansible_play,
+    run_btn,
+    ssh_pass,
+    ssh_user,
+    sudo_pass,
+):
     if not run_btn.value:
         mo.md("デプロイ開始ボタンを押すと Ansible を実行します。")
     else:
         tasks = get_nginx_tasks(port.value, host.value)
 
         with mo.status.spinner(title="Ansible実行中..."):
-            result = run_ansible_play(host.value, tasks, sudo_pass.value or None)
+            result = run_ansible_play(
+                host.value,
+                tasks,
+                ssh_user=ssh_user.value,
+                ssh_pass=ssh_pass.value or None,
+                become_pass=sudo_pass.value or None,
+            )
 
         stdout = result.stdout.read() if hasattr(result.stdout, "read") else str(result.stdout)
 
