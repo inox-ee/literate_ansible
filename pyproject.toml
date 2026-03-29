@@ -4,4 +4,12 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "ansible-runner>=2.4.3",
+    "marimo>=0.21.1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.8",
+]
