@@ -1,0 +1,21 @@
+services:
+  control-node:
+    build: ./control-node
+    volumes:
+      - .:/app
+    ports:
+      - "2718:2718"
+    networks:
+      - ansible-network
+    tty: true
+  
+  target-node:
+    build: ./target-node
+    volumes:
+      - .:/app
+    networks:
+      - ansible-network
+
+networks:
+  ansible-network:
+    driver: bridge
